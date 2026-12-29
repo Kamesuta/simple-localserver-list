@@ -130,6 +130,12 @@ def start(name: str, minutes: int = DEFAULT_MINUTES, wait: float = 45.0) -> dict
             pass
         stop(name)
         raise runner.RunError("trycloudflare の URL が出なかった\n" + tail)
+    if not _published(st["url"]):
+        # トンネルはつながっても、trycloudflare が名前を作らないことがある(2026-12 に実測)。
+        # 開けない URL を渡さない
+        stop(name)
+        raise runner.RunError(f"{st['url']} の名前が {int(wait)} 秒たっても DNS に載らなかった。"
+                              "trycloudflare 側の不調かもしれない。少しおいてやり直すこと")
     _state_file(name).write_text(json.dumps(st))
     return {"ok": True, **st}
 
